@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Mexico Bill Tracker</title>
+  <meta name="description" content="Search and follow bills in the New Mexico Legislature.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <p class="eyebrow">New Mexico Legislature</p>
+      <h1>Bill Tracker</h1>
+      <p id="session-line" class="session-line">Loading…</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="stats" id="stats" aria-label="Summary"></section>
+
+    <section class="controls" aria-label="Search and filters">
+      <input id="search" type="search" placeholder="Search bill number, title, sponsor, or topic…" aria-label="Search bills">
+      <div class="filter-row">
+        <select id="chamber" aria-label="Chamber">
+          <option value="">Both chambers</option>
+          <option>House</option>
+          <option>Senate</option>
+        </select>
+        <select id="status" aria-label="Status"><option value="">Any status</option></select>
+        <select id="type" aria-label="Type"><option value="">All types</option></select>
+        <select id="sort" aria-label="Sort">
+          <option value="recent">Latest action first</option>
+          <option value="number">Bill number</option>
+          <option value="introduced">Newest introduced</option>
+        </select>
+        <label class="toggle"><input id="watch-only" type="checkbox"> My watchlist</label>
+      </div>
+    </section>
+
+    <p id="result-count" class="result-count" aria-live="polite"></p>
+    <section id="bills" class="bills"></section>
+    <button id="more" class="more" hidden>Show more</button>
+  </main>
+
+  <footer class="wrap footer">
+    <p>Data from <a href="https://open.pluralpolicy.com/">Plural Open (Open States)</a>, updated automatically every few hours.
+      For official records, check <a href="https://www.nmlegis.gov/">nmlegis.gov</a>.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
