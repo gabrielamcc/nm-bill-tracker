@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Mexico Bill Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>New Mexico Bill Tracker</h1>
+    <p id="meta">Loading bills…</p>
+  </header>
+
+  <section class="controls">
+    <input id="search" type="search" placeholder="Search bill number, title, sponsor or topic" aria-label="Search bills">
+    <div class="filters">
+      <select id="chamber" aria-label="Chamber">
+        <option value="">House and Senate</option>
+        <option>House</option>
+        <option>Senate</option>
+      </select>
+      <select id="status" aria-label="Status"><option value="">Any status</option></select>
+      <select id="type" aria-label="Type"><option value="">Any type</option></select>
+      <label class="check"><input id="starredOnly" type="checkbox"> My watchlist only</label>
+    </div>
+    <p id="count"></p>
+  </section>
+
+  <main id="list"></main>
+
+  <dialog id="detail">
+    <button id="close" class="close" aria-label="Close">×</button>
+    <div id="detailBody"></div>
+  </dialog>
+
+  <footer>
+    Data from <a href="https://open.pluralpolicy.com/">Open States / Plural</a>. Official record at
+    <a href="https://www.nmlegis.gov/">nmlegis.gov</a>. Updates every 6 hours.
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

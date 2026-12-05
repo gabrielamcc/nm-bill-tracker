@@ -1,0 +1,58 @@
+:root {
+  --bg: #faf7f2;
+  --card: #ffffff;
+  --ink: #1f2328;
+  --muted: #5f6670;
+  --line: #e4ddd2;
+  --accent: #b5121b;   /* New Mexico red */
+  --gold: #f2b705;     /* New Mexico yellow */
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.45;
+}
+header {
+  background: var(--accent);
+  color: #fff;
+  padding: 24px 20px 18px;
+  border-bottom: 6px solid var(--gold);
+}
+header h1 { margin: 0 0 4px; font-size: 1.7rem; }
+#meta { margin: 0; opacity: .9; font-size: .95rem; }
+.controls { max-width: 960px; margin: 0 auto; padding: 18px 20px 0; }
+#search {
+  width: 100%; padding: 12px 14px; font-size: 1rem;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff;
+}
+.filters { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; align-items: center; }
+select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: .95rem; }
+.check { font-size: .95rem; display: flex; gap: 6px; align-items: center; }
+#count { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
+main { max-width: 960px; margin: 0 auto; padding: 10px 20px 30px; display: grid; gap: 10px; }
+.bill {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; cursor: pointer;
+}
+.bill:hover { border-color: #c9bfae; }
+.bill .id { font-weight: 700; color: var(--accent); }
+.bill .title { grid-column: 1 / -1; }
+.bill .sub { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; }
+.star { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #c9bfae; line-height: 1; }
+.star.on { color: var(--gold); }
+.pill { display: inline-block; font-size: .78rem; padding: 2px 8px; border-radius: 999px; background: #efe9df; margin-left: 6px; color: var(--ink); }
+.pill.good { background: #dff3e4; }
+.pill.bad { background: #fbe1e1; }
+.empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+dialog { border: none; border-radius: 14px; max-width: 720px; width: calc(100% - 24px); padding: 22px; }
+dialog::backdrop { background: rgba(0,0,0,.4); }
+.close { position: absolute; right: 14px; top: 10px; border: none; background: none; font-size: 1.8rem; cursor: pointer; }
+dialog h2 { margin: 0 30px 6px 0; color: var(--accent); }
+dialog table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: 10px; }
+dialog td { border-top: 1px solid var(--line); padding: 6px 4px; vertical-align: top; }
+dialog td:first-child { white-space: nowrap; color: var(--muted); }
+footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 20px; }
+a { color: var(--accent); }
