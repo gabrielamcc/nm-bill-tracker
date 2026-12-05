@@ -1,0 +1,42 @@
+name: Update bills
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"   # every 6 hours
+  workflow_dispatch:          # adds the "Run workflow" button
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-bills
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download bills
+        env:
+          OPENSTATES_API_KEY: ${{ secrets.OPENSTATES_API_KEY }}
+          NM_SESSION: ${{ vars.NM_SESSION }}
+        run: python scripts/update_bills.py
+
+      - name: Save changes
+        run: |
+          git config user.name "bill-tracker-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/bills.json
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Update bills"
+            git push
+          fi
