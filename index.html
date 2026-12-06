@@ -3,31 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>New Mexico Bill Tracker</title>
+  <meta name="robots" content="noindex">
+  <title>New Mexico Bill Tracker | Alarid Consulting</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>New Mexico Bill Tracker</h1>
-    <p id="meta">Loading bills…</p>
+    <div class="brand">
+      <img src="images/alarid-banner.jpg" alt="Alarid Consulting" width="1545" height="428">
+    </div>
+    <div class="titlebar">
+      <h1>New Mexico Bill Tracker</h1>
+      <p id="meta">Loading bills…</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <a href="#all" data-tab="all" role="tab">All Bills</a>
+      <a href="#tracked" data-tab="tracked" role="tab">My Tracked Bills <span id="trackedCount" class="badge"></span></a>
+      <a href="#subjects" data-tab="subjects" role="tab">By Subject</a>
+      <a href="#dates" data-tab="dates" role="tab">Important Dates</a>
+    </nav>
   </header>
 
-  <section class="controls">
-    <input id="search" type="search" placeholder="Search bill number, title, sponsor or topic" aria-label="Search bills">
-    <div class="filters">
-      <select id="chamber" aria-label="Chamber">
-        <option value="">House and Senate</option>
-        <option>House</option>
-        <option>Senate</option>
-      </select>
-      <select id="status" aria-label="Status"><option value="">Any status</option></select>
-      <select id="type" aria-label="Type"><option value="">Any type</option></select>
-      <label class="check"><input id="starredOnly" type="checkbox"> My watchlist only</label>
+  <!-- ALL BILLS -->
+  <section id="tab-all" class="tab">
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search bill number, title, sponsor or topic" aria-label="Search bills">
+      <div class="filters">
+        <select id="chamber" aria-label="Chamber">
+          <option value="">House and Senate</option>
+          <option>House</option>
+          <option>Senate</option>
+        </select>
+        <select id="status" aria-label="Status"><option value="">Any status</option></select>
+        <select id="type" aria-label="Type"><option value="">Any type</option></select>
+        <select id="subject" aria-label="Subject"><option value="">Any subject</option></select>
+      </div>
+      <p id="count" class="muted"></p>
     </div>
-    <p id="count"></p>
+    <div id="list" class="list"></div>
   </section>
 
-  <main id="list"></main>
+  <!-- TRACKED -->
+  <section id="tab-tracked" class="tab" hidden>
+    <div class="intro">
+      <h2>My Tracked Bills</h2>
+      <p class="muted">Click the ★ on any bill to track it here. You'll see each step it has passed, where it is now, upcoming hearings, and how members voted. Your tracked bills are saved on this device and browser.</p>
+    </div>
+    <div id="trackedList" class="list"></div>
+  </section>
+
+  <!-- SUBJECTS -->
+  <section id="tab-subjects" class="tab" hidden>
+    <div class="intro">
+      <h2>Bills by Subject</h2>
+      <p class="muted">Pick a subject to see every bill that affects it. Numbers show how many bills touch each subject.</p>
+      <input id="subjectSearch" type="search" placeholder="Find a subject" aria-label="Find a subject">
+    </div>
+    <div id="subjectGrid" class="chips"></div>
+    <div id="subjectBills"></div>
+  </section>
+
+  <!-- DATES -->
+  <section id="tab-dates" class="tab" hidden>
+    <div class="intro"><h2>Important Dates</h2></div>
+    <div id="dateList" class="dates"></div>
+    <div class="intro"><h2>Upcoming Hearings &amp; Floor Sessions</h2></div>
+    <div id="eventList" class="dates"></div>
+  </section>
 
   <dialog id="detail">
     <button id="close" class="close" aria-label="Close">×</button>
@@ -35,6 +77,7 @@
   </dialog>
 
   <footer>
+    <strong>Alarid Consulting</strong><br>
     Data from <a href="https://open.pluralpolicy.com/">Open States / Plural</a>. Official record at
     <a href="https://www.nmlegis.gov/">nmlegis.gov</a>. Updates every 6 hours.
   </footer>

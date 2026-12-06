@@ -1,0 +1,10 @@
+{
+  "note": "Edit this list on GitHub to add or change dates. Each entry needs a date (YYYY-MM-DD) and a title. 'end' and 'details' are optional.",
+  "dates": [
+    {"date": "2027-01-04", "end": "2027-01-15", "title": "Bills may be prefiled", "details": "Legislators can file bills before the session opens."},
+    {"date": "2027-01-19", "title": "Session opens at noon", "details": "First Session of the 58th Legislature, a 60-day session."},
+    {"date": "2027-02-18", "title": "Deadline to introduce bills", "details": "As a general rule, no new bills may be introduced after this date."},
+    {"date": "2027-03-20", "title": "Session ends at noon", "details": "Bills not passed by both chambers by noon die."},
+    {"date": "2027-04-09", "title": "Governor's deadline to act on bills", "details": "The Governor has 20 days after the session ends to sign or veto bills that reached her desk in the final three days or after the session."}
+  ]
+}
