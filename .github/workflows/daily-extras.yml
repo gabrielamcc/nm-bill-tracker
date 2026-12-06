@@ -1,0 +1,43 @@
+name: Daily extras
+
+on:
+  schedule:
+    - cron: "37 12 * * *"   # about 5:37 AM New Mexico time
+    - cron: "37 19 * * *"   # about 12:37 PM New Mexico time
+  workflow_dispatch:          # adds the "Run workflow" button
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-bills
+  cancel-in-progress: false
+
+jobs:
+  extras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: News and talking points
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python scripts/daily_extras.py
+
+      - name: Save changes
+        run: |
+          git config user.name "bill-tracker-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Update news and talking points"
+            git pull --rebase
+            git push
+          fi
