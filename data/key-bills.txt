@@ -1,0 +1,5 @@
+# KEY WATCH BILLS
+# Put one bill per line. Add a short note after a | if you want one.
+# Lines that start with # are ignored. Examples:
+# HB 20 | Top priority
+# SB 5 | Watch closely

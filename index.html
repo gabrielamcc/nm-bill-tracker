@@ -9,24 +9,68 @@
 </head>
 <body>
   <header>
-    <div class="brand">
-      <img src="images/alarid-banner.jpg" alt="Alarid Consulting" width="1545" height="428">
-    </div>
-    <div class="titlebar">
-      <h1>New Mexico Bill Tracker</h1>
-      <p id="meta">Loading bills…</p>
+    <div class="header-inner">
+      <img class="logo" src="images/alarid-banner.jpg" alt="Alarid Consulting" width="1360" height="300">
+      <div class="header-text">
+        <h1>New Mexico Bill Tracker</h1>
+        <p id="meta">Loading bills…</p>
+      </div>
     </div>
     <nav class="tabs" role="tablist">
+      <a href="#home" data-tab="home" role="tab">Dashboard</a>
       <a href="#all" data-tab="all" role="tab">All Bills</a>
       <a href="#tracked" data-tab="tracked" role="tab">My Tracked Bills <span id="trackedCount" class="badge"></span></a>
       <a href="#subjects" data-tab="subjects" role="tab">By Subject</a>
-      <a href="#dates" data-tab="dates" role="tab">Important Dates</a>
     </nav>
   </header>
 
+  <!-- DASHBOARD -->
+  <section id="tab-home" class="tab">
+    <div id="stats" class="stats"></div>
+    <div class="dash">
+      <div class="main-col">
+        <div class="panel">
+          <div class="panel-head">
+            <h2><span class="flag">★</span> Key Watch Bills</h2>
+            <a class="admin-link" href="https://github.com/gabrielamcc/nm-bill-tracker/edit/main/data/key-bills.txt" target="_blank" rel="noopener">Admin: edit list</a>
+          </div>
+          <div id="keyBills" class="card-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>My Tracked Bills</h2>
+            <a href="#tracked">Full tracker →</a>
+          </div>
+          <div id="trackedMini"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Latest Activity</h2><a href="#all">All bills →</a></div>
+          <div id="activity"></div>
+        </div>
+      </div>
+
+      <aside class="side-col">
+        <div class="panel">
+          <div class="panel-head"><h2>Key Dates</h2></div>
+          <div id="dateList" class="mini-dates"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Upcoming Hearings</h2></div>
+          <div id="eventList" class="mini-dates"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>NM Legislative News</h2></div>
+          <div id="news"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
   <!-- ALL BILLS -->
-  <section id="tab-all" class="tab">
-    <div class="controls">
+  <section id="tab-all" class="tab" hidden>
+    <div class="panel">
       <input id="search" type="search" placeholder="Search bill number, title, sponsor or topic" aria-label="Search bills">
       <div class="filters">
         <select id="chamber" aria-label="Chamber">
@@ -37,38 +81,32 @@
         <select id="status" aria-label="Status"><option value="">Any status</option></select>
         <select id="type" aria-label="Type"><option value="">Any type</option></select>
         <select id="subject" aria-label="Subject"><option value="">Any subject</option></select>
+        <label class="check"><input id="keyOnly" type="checkbox"> Key Watch only</label>
       </div>
       <p id="count" class="muted"></p>
     </div>
-    <div id="list" class="list"></div>
+    <div id="list" class="card-grid wide"></div>
   </section>
 
   <!-- TRACKED -->
   <section id="tab-tracked" class="tab" hidden>
     <div class="intro">
       <h2>My Tracked Bills</h2>
-      <p class="muted">Click the ★ on any bill to track it here. You'll see each step it has passed, where it is now, upcoming hearings, and how members voted. Your tracked bills are saved on this device and browser.</p>
+      <p class="muted">Click the ★ on any bill to track it here. You'll see each step, where it is now, upcoming hearings, how members voted, and talking points for Key Watch bills. Your tracked bills are saved on this device and browser.</p>
     </div>
-    <div id="trackedList" class="list"></div>
+    <div id="trackedList" class="track-grid"></div>
   </section>
 
   <!-- SUBJECTS -->
   <section id="tab-subjects" class="tab" hidden>
-    <div class="intro">
-      <h2>Bills by Subject</h2>
-      <p class="muted">Pick a subject to see every bill that affects it. Numbers show how many bills touch each subject.</p>
-      <input id="subjectSearch" type="search" placeholder="Find a subject" aria-label="Find a subject">
+    <div class="subject-layout">
+      <div class="panel subject-pick">
+        <h2>Subjects</h2>
+        <input id="subjectSearch" type="search" placeholder="Find a subject" aria-label="Find a subject">
+        <div id="subjectGrid" class="subject-list"></div>
+      </div>
+      <div id="subjectBills" class="subject-results"></div>
     </div>
-    <div id="subjectGrid" class="chips"></div>
-    <div id="subjectBills"></div>
-  </section>
-
-  <!-- DATES -->
-  <section id="tab-dates" class="tab" hidden>
-    <div class="intro"><h2>Important Dates</h2></div>
-    <div id="dateList" class="dates"></div>
-    <div class="intro"><h2>Upcoming Hearings &amp; Floor Sessions</h2></div>
-    <div id="eventList" class="dates"></div>
   </section>
 
   <dialog id="detail">
@@ -78,8 +116,8 @@
 
   <footer>
     <strong>Alarid Consulting</strong><br>
-    Data from <a href="https://open.pluralpolicy.com/">Open States / Plural</a>. Official record at
-    <a href="https://www.nmlegis.gov/">nmlegis.gov</a>. Updates every 6 hours.
+    Data from <a href="https://open.pluralpolicy.com/">Open States / Plural</a> and <a href="https://www.nmlegis.gov/">nmlegis.gov</a>.
+    Bills update every 6 hours; news and talking points twice a day. Talking points are AI-generated: review before use.
   </footer>
   <script src="app.js"></script>
 </body>
