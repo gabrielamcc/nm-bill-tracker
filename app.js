@@ -180,31 +180,54 @@ function tpFor(b) {
   return talking[b.id] || Object.entries(talking).find(([k]) => normId(k) === normId(b.id))?.[1];
 }
 
+function tpParts(tp) {
+  return {
+    facts: tp.key_facts || tp.talking_points || [],
+    pro: tp.arguments_for || tp.supporters_say || [],
+    con: tp.arguments_against || tp.concerns || [],
+  };
+}
+
 function talkingHtml(b) {
   const tp = tpFor(b);
-  if (!tp) {
-    if (isKey(b)) return '<div class="tp"><p class="muted">Talking points for this Key Watch bill will appear after the next daily update.</p></div>';
-    return "";
-  }
-  const list = (items) => (items || []).length ? `<ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  if (!tp) return '<div class="tp"><p class="muted">Talking points for this bill will appear after the next update (twice a day).</p></div>';
+  const { facts, pro, con } = tpParts(tp);
+  const item = (x) => typeof x === "string" ? `<li>${esc(x)}</li>` : `<li><b>${esc(x.point)}</b>${x.detail ? `<span>${esc(x.detail)}</span>` : ""}</li>`;
+  const list = (items) => items.length ? `<ul>${items.map(item).join("")}</ul>` : '<p class="muted">None listed.</p>';
+  const questions = tp.questions_to_ask || [];
   return `<div class="tp">
     <h4>Summary</h4><p>${esc(tp.summary)}</p>
-    <h4>Talking points</h4>${list(tp.talking_points)}
+    ${facts.length ? `<h4>Key facts</h4>${list(facts)}` : ""}
     <div class="cols2">
-      <div><h4>Supporters say</h4>${list(tp.supporters_say)}</div>
-      <div><h4>Concerns raised</h4>${list(tp.concerns)}</div>
+      <div class="pro"><h4>Arguments for</h4>${list(pro)}</div>
+      <div class="con"><h4>Arguments against</h4>${list(con)}</div>
     </div>
+    ${tp.likely_supporters || tp.likely_opponents ? `<div class="cols2">
+      <div><h4>Likely supporters</h4><p>${esc(tp.likely_supporters || "Not clear from the bill")}</p></div>
+      <div><h4>Likely opponents</h4><p>${esc(tp.likely_opponents || "Not clear from the bill")}</p></div></div>` : ""}
+    ${questions.length ? `<h4>Questions to ask</h4>${list(questions)}` : ""}
     ${tp.status_line ? `<h4>Where it stands</h4><p>${esc(tp.status_line)}</p>` : ""}
-    <div class="btn-row" style="margin-top:10px"><button class="btn light" data-copy="${esc(b.id)}">Copy talking points</button></div>
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn light" data-copy="${esc(b.id)}" data-side="all">Copy all</button>
+      <button class="btn light" data-copy="${esc(b.id)}" data-side="for">Copy “for”</button>
+      <button class="btn light" data-copy="${esc(b.id)}" data-side="against">Copy “against”</button>
+    </div>
     <p class="fine">AI-generated from the ${esc(tp.based_on || "bill information")} on ${esc(niceDate(tp.written))}. Review before using.</p>
   </div>`;
 }
 
-function tpPlainText(b) {
+function tpPlainText(b, side) {
   const tp = tpFor(b);
   if (!tp) return "";
-  const sec = (title, items) => (items || []).length ? `\n${title}\n${items.map((x) => "• " + x).join("\n")}\n` : "";
-  return `${b.id}: ${b.title}\n\n${tp.summary}\n${sec("Talking points", tp.talking_points)}${sec("Supporters say", tp.supporters_say)}${sec("Concerns raised", tp.concerns)}${tp.status_line ? "\nWhere it stands\n" + tp.status_line + "\n" : ""}`;
+  const { facts, pro, con } = tpParts(tp);
+  const line = (x) => typeof x === "string" ? "• " + x : `• ${x.point}${x.detail ? " " + x.detail : ""}`;
+  const sec = (title, items) => items.length ? `\n${title}\n${items.map(line).join("\n")}\n` : "";
+  const head = `${b.id}: ${b.title}\n\n${tp.summary}\n`;
+  if (side === "for") return head + sec("Arguments for", pro);
+  if (side === "against") return head + sec("Arguments against", con);
+  return head + sec("Key facts", facts) + sec("Arguments for", pro) + sec("Arguments against", con) +
+    sec("Questions to ask", tp.questions_to_ask || []) +
+    (tp.status_line ? "\nWhere it stands\n" + tp.status_line + "\n" : "");
 }
 
 function billCard(b) {
@@ -230,7 +253,7 @@ function keyCard(b) {
     ${progressHtml(steps)}
     <div class="where">${esc(nextStepText(b, steps))}</div>
     ${hearingsHtml(b)}
-    <div class="btn-row"><button class="btn" data-open="${esc(b.id)}" data-focus="tp">${tpFor(b) ? "Talking points" : "Details"}</button></div>
+    <div class="btn-row"><button class="btn" data-open="${esc(b.id)}" data-focus="tp">Talking points</button><button class="btn light" data-open="${esc(b.id)}">Details</button></div>
   </article>`;
 }
 
@@ -367,12 +390,18 @@ function renderTracked() {
           <p class="title">${esc(b.title)}</p></div>
         <button class="star on" data-star="${esc(b.id)}" title="Stop tracking">★</button>
       </div>
-      <div class="where"><strong>Where it is now:</strong> ${esc(nextStepText(b, steps))}</div>
-      ${hearingsHtml(b)}
-      ${stepsHtml(steps)}
-      ${tpFor(b) || isKey(b) ? `<h3>Talking points</h3>${talkingHtml(b)}` : ""}
-      <h3>How members voted</h3>${votesHtml(b)}
-      <p><button class="linkbtn" data-open="${esc(b.id)}">Full history and sponsors</button>${b.link ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">Official page</a>` : ""}</p>
+      <div class="track-body">
+        <div class="track-left">
+          <div class="where"><strong>Where it is now:</strong> ${esc(nextStepText(b, steps))}</div>
+          ${hearingsHtml(b)}
+          <h3>Progress</h3>${stepsHtml(steps)}
+          <h3>How members voted</h3>${votesHtml(b)}
+          <p><button class="linkbtn" data-open="${esc(b.id)}">Full history and sponsors</button>${b.link ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">Official page</a>` : ""}</p>
+        </div>
+        <div class="track-right">
+          <h3>Talking points: for and against</h3>${talkingHtml(b)}
+        </div>
+      </div>
     </article>`;
   }).join("");
 }
@@ -410,31 +439,54 @@ function showDetail(id, focus) {
     ${keyNote(b) ? `<div class="note">${esc(keyNote(b))}</div>` : ""}
     <p><strong>${esc(b.title)}</strong></p>
     <p><span class="${pillClass(b.status)}">${esc(b.status)}</span></p>
-    <div class="where"><strong>Where it is now:</strong> ${esc(nextStepText(b, steps))}</div>
-    ${hearingsHtml(b)}
-    <div id="tpAnchor">${tpFor(b) || isKey(b) ? `<h3>Talking points</h3>${talkingHtml(b)}` : ""}</div>
-    <div class="cols2">
-      <div><h3>Progress</h3>${stepsHtml(steps)}</div>
-      <div>
+    <div class="detail-body">
+      <div class="left">
+        <div class="where"><strong>Where it is now:</strong> ${esc(nextStepText(b, steps))}</div>
+        ${hearingsHtml(b)}
+        <h3>Progress</h3>${stepsHtml(steps)}
         <h3>Sponsors</h3><p>${sponsors}</p>
         ${b.subjects.length ? `<h3>Subjects</h3><p>${esc(b.subjects.join(", "))}</p>` : ""}
         ${b.link ? `<p><a href="${esc(b.link)}" target="_blank" rel="noopener">Full bill text and official page →</a></p>` : ""}
+        <h3>How members voted</h3>${votesHtml(b)}
+      </div>
+      <div class="right" id="tpAnchor">
+        <h3>Talking points: for and against</h3>${talkingHtml(b)}
       </div>
     </div>
-    <h3>How members voted</h3>${votesHtml(b)}
     <h3>Full history</h3>
     <table class="hist">${rows || "<tr><td>No actions yet</td></tr>"}</table>`;
   if (!$("detail").open) $("detail").showModal();
   if (focus === "tp" && $("tpAnchor").innerHTML) $("tpAnchor").scrollIntoView({ block: "start" });
 }
 
+function renderHero(sessionName) {
+  if (sessionName) $("heroTitle").textContent = sessionName;
+  const next = [...importantDates].filter((d) => (daysFromToday(d.end || d.date) ?? -1) >= 0)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  const keyCount = allBills.filter(isKey).length;
+  $("heroText").textContent = allBills.length
+    ? `Tracking ${allBills.length} bills${keyCount ? `, including ${keyCount} Key Watch bill${keyCount === 1 ? "" : "s"}` : ""}. Updated ${niceDate(lastUpdated)}.`
+    : "Bills will appear here once the first update runs.";
+  if (next) {
+    const n = daysFromToday(next.date);
+    $("heroCountdown").innerHTML = n > 0
+      ? `<b>${n}</b><span>day${n === 1 ? "" : "s"} until</span><div>${esc(next.title)}</div>`
+      : `<b>Today</b><div>${esc(next.title)}</div>`;
+  } else $("heroCountdown").innerHTML = "";
+}
+
+let lastUpdated = "";
+let sessionTitle = "";
+
 function renderEverything() {
+  renderHero(sessionTitle);
   renderStats(); renderKey(); renderTrackedMini(); renderActivity(); renderDates(); renderNews();
   renderAll(); renderTracked(); renderSubjects();
 }
 
 function showTab() {
-  const tab = (location.hash || "#home").slice(1);
+  let tab = (location.hash || "#home").slice(1);
+  if (tab === "keyWatch") tab = "home";
   const valid = ["home", "all", "tracked", "subjects"].includes(tab) ? tab : "home";
   document.querySelectorAll(".tab").forEach((s) => { s.hidden = s.id !== "tab-" + valid; });
   document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.tab === valid));
@@ -455,9 +507,10 @@ document.addEventListener("click", (e) => {
   const copy = e.target.closest("[data-copy]");
   if (copy) {
     const b = findBill(copy.dataset.copy);
-    const text = b ? tpPlainText(b) : "";
+    const text = b ? tpPlainText(b, copy.dataset.side) : "";
+    const label = copy.textContent;
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
-      .then(() => { copy.textContent = "Copied ✓"; setTimeout(() => (copy.textContent = "Copy talking points"), 2000); })
+      .then(() => { copy.textContent = "Copied ✓"; setTimeout(() => (copy.textContent = label), 2000); })
       .catch(() => { copy.textContent = "Couldn't copy"; });
     return;
   }
@@ -481,7 +534,11 @@ $("detail").addEventListener("click", (e) => { if (e.target === $("detail")) $("
 ["search", "chamber", "status", "type", "subject", "keyOnly"].forEach((id) =>
   $(id).addEventListener(id === "search" ? "input" : "change", renderAll));
 $("subjectSearch").addEventListener("input", renderSubjects);
-window.addEventListener("hashchange", () => { showTab(); scrollTo(0, 0); });
+window.addEventListener("hashchange", () => {
+  showTab();
+  if (location.hash === "#keyWatch") $("keyWatch").scrollIntoView({ behavior: "smooth" });
+  else scrollTo(0, 0);
+});
 showTab();
 
 function fillSelect(id, values) {
@@ -514,6 +571,8 @@ Promise.all([
     const [id, ...note] = l.split("|");
     keyBills.set(normId(id), note.join("|").trim());
   });
+  lastUpdated = data.updated || "";
+  sessionTitle = data.session_name || "";
   $("meta").textContent = data.session_name
     ? `${data.session_name} · ${allBills.length} bills · updated ${niceDate(data.updated)}`
     : "Bills haven't been loaded yet.";

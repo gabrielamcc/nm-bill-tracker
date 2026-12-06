@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>New Mexico Bill Tracker | Alarid Consulting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,10 +29,22 @@
 
   <!-- DASHBOARD -->
   <section id="tab-home" class="tab">
+    <div class="hero">
+      <div class="hero-text">
+        <span class="eyebrow">New Mexico Legislature</span>
+        <h2><span id="heroTitle">Legislative Session</span><span class="accent">Every bill. Every vote.</span></h2>
+        <p id="heroText"></p>
+        <div class="hero-ctas">
+          <a class="cta" href="#keyWatch">Key Watch Bills</a>
+          <a class="cta outline" href="#all">Search All Bills</a>
+        </div>
+      </div>
+      <div id="heroCountdown" class="countdown"></div>
+    </div>
     <div id="stats" class="stats"></div>
     <div class="dash">
       <div class="main-col">
-        <div class="panel">
+        <div class="panel" id="keyWatch">
           <div class="panel-head">
             <h2><span class="flag">★</span> Key Watch Bills</h2>
             <a class="admin-link" href="https://github.com/gabrielamcc/nm-bill-tracker/edit/main/data/key-bills.txt" target="_blank" rel="noopener">Admin: edit list</a>
@@ -70,6 +85,14 @@
 
   <!-- ALL BILLS -->
   <section id="tab-all" class="tab" hidden>
+    <div class="page-hero">
+      <div class="page-hero-text">
+        <span class="eyebrow">Every bill, every chamber</span>
+        <h2>All Bills<span class="accent">Search. Filter. Track.</span></h2>
+        <p>Search by bill number, title, sponsor or topic, and filter by chamber, status, type or subject. Click ★ to track a bill.</p>
+      </div>
+      <div class="page-hero-img" style="background-image:url('images/albuquerque.jpg')"></div>
+    </div>
     <div class="panel">
       <input id="search" type="search" placeholder="Search bill number, title, sponsor or topic" aria-label="Search bills">
       <div class="filters">
@@ -90,18 +113,30 @@
 
   <!-- TRACKED -->
   <section id="tab-tracked" class="tab" hidden>
-    <div class="intro">
-      <h2>My Tracked Bills</h2>
-      <p class="muted">Click the ★ on any bill to track it here. You'll see each step, where it is now, upcoming hearings, how members voted, and talking points for Key Watch bills. Your tracked bills are saved on this device and browser.</p>
+    <div class="page-hero">
+      <div class="page-hero-text">
+        <span class="eyebrow">Your watchlist</span>
+        <h2>My Tracked Bills<span class="accent">Your watchlist.</span></h2>
+        <p>Each step a bill has passed, where it is now, upcoming hearings, how members voted, and talking points for and against. Tracked bills are saved on this device and browser.</p>
+      </div>
+      <div class="page-hero-img" style="background-image:url('images/balloons.jpg')"></div>
     </div>
     <div id="trackedList" class="track-grid"></div>
   </section>
 
   <!-- SUBJECTS -->
   <section id="tab-subjects" class="tab" hidden>
+    <div class="page-hero">
+      <div class="page-hero-text">
+        <span class="eyebrow">What the bills affect</span>
+        <h2>Bills by Subject<span class="accent">What they affect.</span></h2>
+        <p>Pick a subject to see every bill that touches it, from education and taxes to water and public safety.</p>
+      </div>
+      <div class="page-hero-img" style="background-image:url('images/santa-fe.jpg'); background-position: center 60%;"></div>
+    </div>
     <div class="subject-layout">
       <div class="panel subject-pick">
-        <h2>Subjects</h2>
+        <div class="panel-head"><h2>Subjects</h2></div>
         <input id="subjectSearch" type="search" placeholder="Find a subject" aria-label="Find a subject">
         <div id="subjectGrid" class="subject-list"></div>
       </div>

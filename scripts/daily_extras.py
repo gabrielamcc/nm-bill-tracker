@@ -1,7 +1,9 @@
 """
 Daily extras for the bill tracker:
   1. New Mexico legislative news headlines  -> data/news.json
-  2. Talking points for the Key Watch bills -> data/talking-points.json
+  2. Talking points for and against every bill -> data/talking-points.json
+     (Key Watch bills use the most careful model and refresh on every new action;
+      other bills use a fast, very cheap model and refresh when their status changes.)
 
 GitHub runs this automatically (see .github/workflows/daily-extras.yml).
 
@@ -9,8 +11,7 @@ News works with no setup. Talking points and the news summary need one
 secret: ANTHROPIC_API_KEY (from console.anthropic.com). Without it, the
 script still saves the news headlines and skips the AI parts.
 
-Talking points are only re-written when a bill has new activity, so the
-cost stays very low.
+Cost is very low: about a tenth of a cent per bill with the fast model.
 """
 
 import email.utils
@@ -28,7 +29,10 @@ from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DATA = os.path.join(ROOT, "data")
-MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
+KEY_MODEL = os.environ.get("CLAUDE_KEY_MODEL", "claude-sonnet-5-5")   # Key Watch bills: most careful
+ALL_MODEL = os.environ.get("CLAUDE_ALL_MODEL", "claude-haiku-5-5")    # every other bill: fast and very cheap
+MAX_PER_RUN = int(os.environ.get("MAX_PER_RUN", "400"))
+WORKERS = 4
 API_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 UA = {"User-Agent": "Mozilla/5.0 (nm-bill-tracker)"}
 
@@ -117,9 +121,9 @@ def get_news():
 
 # ---------------- Claude ----------------
 
-def ask_claude(prompt, max_tokens=1500):
+def ask_claude(prompt, max_tokens=1500, model=None):
     body = json.dumps({
-        "model": MODEL,
+        "model": model or KEY_MODEL,
         "max_tokens": max_tokens,
         "messages": [{"role": "user", "content": prompt}],
     }).encode("utf-8")
@@ -128,7 +132,7 @@ def ask_claude(prompt, max_tokens=1500):
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
     })
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
@@ -205,7 +209,7 @@ def bill_text(bill, session):
     return text[:14000]
 
 
-def talking_points_for(bill, session, note):
+def talking_points_for(bill, session, note, model=None):
     text = bill_text(bill, session)
     history = "\n".join(f"- {h['date']}: {h['what']}" for h in bill.get("history", [])[-15:])
     votes = "\n".join(f"- {v['date']} {v['where']}: {v['motion']} -> {v['result']} ({v['yes']}-{v['no']})"
@@ -227,18 +231,25 @@ Recorded votes:
 Bill text (may be cut off or missing):
 {text or '[Bill text was not available. Work only from the title and history, and say so in the summary.]'}
 
-Write a clear, plain-language briefing. Use only the information above. Do not invent numbers,
-dollar amounts or facts that are not in the text. Stay balanced and professional.
+Write a detailed, plain-language briefing with talking points FOR and AGAINST the bill, so the
+firm can argue either side. Use only the information above. Do not invent numbers, dollar
+amounts, groups' positions or facts that are not supported by the text. Professional tone.
+
+Each argument has a short, quotable headline ("point") and 1-2 sentences explaining it
+("detail"), tied to what the bill actually does.
 
 Reply with ONLY a JSON object in this exact shape:
 {{
- "summary": "2-3 sentences: what the bill does, in plain words",
- "talking_points": ["4-6 short, quotable points about what the bill does and why it matters"],
- "supporters_say": ["2-3 arguments supporters would likely make"],
- "concerns": ["2-3 concerns or questions critics would likely raise"],
+ "summary": "3-4 sentences: what the bill does and who it affects, in plain words",
+ "key_facts": ["4-6 short facts about what the bill actually does (changes to law, who is covered, effective dates, penalties, funding) if stated"],
+ "arguments_for": [{{"point": "short headline", "detail": "1-2 sentences"}}, "... 5-6 items"],
+ "arguments_against": [{{"point": "short headline", "detail": "1-2 sentences"}}, "... 5-6 items"],
+ "likely_supporters": "one sentence on the kinds of groups or people likely to support it, based on what it does",
+ "likely_opponents": "one sentence on the kinds of groups or people likely to oppose it, based on what it does",
+ "questions_to_ask": ["3-4 sharp questions a legislator or client might ask about this bill"],
  "status_line": "one sentence on where it stands and what happens next"
 }}"""
-    data = json_from(ask_claude(prompt, 1500))
+    data = json_from(ask_claude(prompt, 2500, model))
     data["based_on"] = "bill text" if text else "title and history only"
     return data
 
@@ -261,45 +272,66 @@ def main():
         print("  No ANTHROPIC_API_KEY, so skipping the AI news summary.")
     write_json("news.json", news)
 
-    # 2. Talking points for Key Watch bills
-    keys = key_bills()
-    tp = read_json("talking-points.json", {"updated": "", "bills": {}})
-    old = tp.get("bills", {})
-    if not keys:
-        print("No Key Watch bills listed in data/key-bills.txt.")
-        write_json("talking-points.json", {"updated": stamp, "bills": {}})
-        return
+    # 2. Talking points (for and against) for every bill
     if not API_KEY:
         print("No ANTHROPIC_API_KEY, so skipping talking points.")
         return
-
     bills_data = read_json("bills.json", {})
     session = bills_data.get("session", "")
-    by_id = {norm(b["id"]): b for b in bills_data.get("bills", [])}
-    new = {}
-    for bill_id, note in keys:
-        bill = by_id.get(norm(bill_id))
-        if not bill:
-            print(f"  {bill_id}: not found in this session's bills.")
-            continue
-        basis = f"{session}|{bill.get('last_action_date')}|{len(bill.get('votes', []))}|{note}"
-        prev = old.get(bill["id"])
-        if prev and prev.get("basis") == basis:
-            new[bill["id"]] = prev
-            continue
-        print(f"  Writing talking points for {bill['id']}...")
-        try:
-            pts = talking_points_for(bill, session, note)
-            pts.update({"basis": basis, "written": stamp})
-            new[bill["id"]] = pts
-        except Exception as err:
-            print(f"  Couldn't write talking points for {bill['id']} ({err}).")
-            if prev:
-                new[bill["id"]] = prev
-        time.sleep(2)
-    write_json("talking-points.json", {"updated": stamp, "bills": new})
-    print(f"Saved talking points for {len(new)} bills.")
+    bills = bills_data.get("bills", [])
+    keys = dict((norm(b), n) for b, n in key_bills())
+    old = read_json("talking-points.json", {"updated": "", "bills": {}}).get("bills", {})
 
+    def basis_for(b):
+        if norm(b["id"]) in keys:   # Key Watch: refresh on any new activity
+            return f"v2|key|{session}|{b.get('last_action_date')}|{len(b.get('votes', []))}|{keys[norm(b['id'])]}"
+        return f"v2|all|{session}|{b.get('status')}|{len(b.get('votes', []))}"   # others: refresh when status or votes change
+
+    keep, todo = {}, []
+    for b in bills:
+        basis = basis_for(b)
+        prev = old.get(b["id"])
+        if prev and prev.get("basis") == basis and prev.get("arguments_for") is not None:
+            keep[b["id"]] = prev
+        else:
+            if prev:
+                keep[b["id"]] = prev        # keep the old version until the new one is written
+            todo.append((b, basis))
+
+    # Key Watch bills first, then the most recently active bills
+    todo.sort(key=lambda t: t[0].get("last_action_date") or "", reverse=True)
+    todo.sort(key=lambda t: norm(t[0]["id"]) not in keys)
+    todo = todo[:MAX_PER_RUN]
+    print(f"Writing talking points for {len(todo)} bills ({len(keep)} already up to date or waiting)...")
+
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    def work(item):
+        b, basis = item
+        is_key = norm(b["id"]) in keys
+        pts = talking_points_for(b, session, keys.get(norm(b["id"]), ""), KEY_MODEL if is_key else ALL_MODEL)
+        pts.update({"basis": basis, "written": stamp})
+        return b["id"], pts
+
+    done = errors = 0
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futures = [pool.submit(work, item) for item in todo]
+        for f in as_completed(futures):
+            try:
+                bill_id, pts = f.result()
+                keep[bill_id] = pts
+                done += 1
+                if done % 25 == 0:
+                    print(f"  {done} written...")
+                    write_json("talking-points.json", {"updated": stamp, "bills": keep})
+            except Exception as err:
+                errors += 1
+                if errors <= 5:
+                    print(f"  One bill failed ({err}).")
+    current = {b["id"] for b in bills}
+    keep = {k: v for k, v in keep.items() if k in current}
+    write_json("talking-points.json", {"updated": stamp, "bills": keep})
+    print(f"Wrote {done} new, {errors} failed. Talking points saved for {len(keep)} bills.")
 
 if __name__ == "__main__":
     main()
